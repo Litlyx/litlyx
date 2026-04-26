@@ -3,13 +3,19 @@ import { endOfDay, endOfMonth, endOfWeek, startOfDay, startOfMonth, startOfWeek 
 import { UTCDate } from "@date-fns/utc";
 import { Slice } from "~/shared/services/DateService";
 import { AggModel } from "~/shared/schema/aggregation/AggSchema";
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc.js';
+import timezone from 'dayjs/plugin/timezone.js';
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 type BaseOptions = {
     project_id: string,
     from: number,
     to: number,
     domain?: string,
-    slice: Slice
+    slice: Slice,
+    timezone?: string
 }
 
 export type TimelineOptions = BaseOptions & {
@@ -20,7 +26,8 @@ export type AggregateOptions = {
     project_id: string,
     date: Date,
     override: boolean,
-    domains: string[]
+    domains: string[],
+    timezone?: string
 }
 
 
@@ -34,10 +41,11 @@ export class StandardController {
     }
 
     async getAggregated(options: BaseOptions) {
-        const { project_id, domain } = options;
+        const { project_id, domain, timezone: tz } = options;
+        const timezone = tz || 'UTC';
 
-        const from = startOfDay(new UTCDate(options.from));
-        const to = endOfDay(new UTCDate(options.to));
+        const from = dayjs(options.from).tz(timezone).startOf('day').toDate();
+        const to = dayjs(options.to).tz(timezone).endOf('day').toDate();
 
         const aggregation: any[] = [
             {
@@ -53,7 +61,8 @@ export class StandardController {
                     _id: {
                         $dateTrunc: {
                             date: "$date",
-                            unit: "day"
+                            unit: "day",
+                            timezone: timezone
                         }
                     },
                     count: {
@@ -108,9 +117,10 @@ export class StandardController {
     }
 
     async aggregate(options: AggregateOptions) {
-        const { project_id } = options;
+        const { project_id, timezone: tz } = options;
+        const timezone = tz || 'UTC';
 
-        const date = startOfDay(new UTCDate(options.date))
+        const date = dayjs(options.date).tz(timezone).startOf('day').toDate();
 
         for (const domain of options.domains) {
 
@@ -119,7 +129,15 @@ export class StandardController {
                 if (exists) continue;
             }
 
-            const data = await this.getTimeline({ project_id, from: startOfDay(date).getTime(), to: endOfDay(date).getTime(), slice: 'day', domain, ignoreSliceSize: true });
+            const data = await this.getTimeline({ 
+                project_id, 
+                from: dayjs(date).tz(timezone).startOf('day').getTime(), 
+                to: dayjs(date).tz(timezone).endOf('day').getTime(), 
+                slice: 'day', 
+                domain, 
+                ignoreSliceSize: true,
+                timezone
+            });
             if (data.length == 0) continue;
 
             await AggModel.updateOne({ project_id, date, domain, data_type: this.data_type }, {

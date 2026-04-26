@@ -8,14 +8,17 @@ class BouncingController extends StandardController {
     constructor() { super('bouncing', e => e.count); }
 
     async getTimeline(options: TimelineOptions): Promise<any[]> {
-        const { project_id, slice, from, to, domain } = options;
+        const { project_id, slice, from, to, domain, timezone } = options;
 
         const info = prepareTimelineAggregation({
             model: VisitModel,
             from, to, slice, domain,
             projectId: new Types.ObjectId(project_id),
-            forced: options.ignoreSliceSize
+            forced: options.ignoreSliceSize,
+            timezone
         });
+
+        const tz = timezone || 'UTC';
 
         const aggregation = [
             {
@@ -39,7 +42,7 @@ class BouncingController extends StandardController {
                         $dateTrunc: {
                             date: "$created_at",
                             unit: info.granularity,
-                            timezone: "UTC"
+                            timezone: tz
                         }
                     }
                 }
