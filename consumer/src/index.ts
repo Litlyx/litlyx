@@ -61,6 +61,12 @@ async function processStreamEntry(data: Record<string, string>) {
         const eventType = data._type;
         if (!eventType) return console.log('No type');
 
+        const isDuplicate = await RedisStreamService.checkAndMarkEventProcessed(data);
+        if (isDuplicate) {
+            console.log(`Duplicate event detected and skipped: type=${eventType}, pid=${data.pid}, sessionHash=${data.sessionHash}`);
+            return;
+        }
+
         const { pid, sessionHash } = data;
 
         const owner = await getProjectOwner(pid);
