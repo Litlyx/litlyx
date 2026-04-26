@@ -3,7 +3,12 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
+  "type": "module",
   "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    
     "dashboard:clear-logs": "ts-node scripts/dashboard/clear-logs.ts",
     "dashboard:shared": "ts-node scripts/dashboard/shared.ts",
     "dashboard:deploy": "ts-node scripts/dashboard/deploy.ts",
@@ -28,5 +33,9 @@
   },
   "keywords": [],
   "author": "Emily",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "vitest": "^1.6.0",
+    "@vitest/coverage-v8": "^1.6.0"
+  }
 }

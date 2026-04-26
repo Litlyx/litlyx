@@ -5,7 +5,9 @@ import DateService from '@services/DateService';
 import * as fns from 'date-fns'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc.js';
+import timezone from 'dayjs/plugin/timezone.js';
 dayjs.extend(utc);
+dayjs.extend(timezone);
 
 export type TimelineAggregationOptions = {
     projectId: mongoose.Schema.Types.ObjectId | mongoose.Types.ObjectId,
@@ -17,7 +19,8 @@ export type TimelineAggregationOptions = {
     explain?: boolean,
     domain?: string,
     allowDisk?: boolean,
-    forced?: boolean
+    forced?: boolean,
+    timezone?: string
 }
 
 export type AdvancedTimelineAggregationOptions = TimelineAggregationOptions & {
@@ -59,22 +62,24 @@ export function prepareTimelineAggregation(options: TimelineAggregationOptions) 
     const domainMatch: any = {}
     if (options.domain) domainMatch.website = options.domain
 
+    const tz = options.timezone || 'UTC';
+
     let from = new Date(options.from);
     let to = new Date(options.to);
 
     if (options.slice === 'month') {
-        from = dayjs(from).utc().startOf('month').toDate()
-        to = dayjs(to).utc().startOf('month').toDate()
+        from = dayjs(from).tz(tz).startOf('month').toDate()
+        to = dayjs(to).tz(tz).startOf('month').toDate()
     } else if (options.slice === 'hour') {
-        // from = dayjs(from).utc().startOf('hour').toDate()
-        // to = dayjs(to).utc().startOf('hour').toDate()
+        // from = dayjs(from).tz(tz).startOf('hour').toDate()
+        // to = dayjs(to).tz(tz).startOf('hour').toDate()
     } else if (options.slice === 'day') {
-        from = dayjs(from).utc().startOf('day').toDate()
-        to = dayjs(to).utc().startOf('day').toDate()
+        from = dayjs(from).tz(tz).startOf('day').toDate()
+        to = dayjs(to).tz(tz).startOf('day').toDate()
     }
 
 
-    return { granularity, domainMatch, from, to }
+    return { granularity, domainMatch, from, to, timezone: tz }
 }
 
 export async function executeAdvancedTimelineAggregation<T = {}>(options: AdvancedTimelineAggregationOptions): Promise<any[]> {
@@ -86,7 +91,7 @@ export async function executeAdvancedTimelineAggregation<T = {}>(options: Advanc
     options.customQueries = options.customQueries || [];
 
 
-    const { domainMatch, granularity, from, to } = prepareTimelineAggregation(options);
+    const { domainMatch, granularity, from, to, timezone: tz } = prepareTimelineAggregation(options);
 
     const aggregation = [
         {
@@ -104,7 +109,7 @@ export async function executeAdvancedTimelineAggregation<T = {}>(options: Advanc
             $group: {
                 _id: {
                     date: {
-                        $dateTrunc: { date: "$created_at", unit: granularity, timezone: "UTC" }
+                        $dateTrunc: { date: "$created_at", unit: granularity, timezone: tz }
                     },
                     ...options.customIdGroup
                 },

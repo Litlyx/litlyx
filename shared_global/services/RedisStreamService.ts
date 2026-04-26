@@ -7,6 +7,16 @@ export type ReadingLoopOptions = {
     consumer_name: string
 }
 
+export type EventDeduplicationConfig = {
+    windowSeconds: number;
+    keyPrefix: string;
+}
+
+const DEFAULT_DEDUP_CONFIG: EventDeduplicationConfig = {
+    windowSeconds: 24 * 60 * 60,
+    keyPrefix: 'dedup:event'
+};
+
 type xReadGroupMessage = { id: string, message: { [x: string]: string } }
 type xReadGgroupResult = { name: string, messages: xReadGroupMessage[] }[] | null
 
@@ -124,6 +134,91 @@ export class RedisStreamService {
     static async addToStream(streamName: string, data: Record<string, string>) {
         const result = await this.client.xAdd(streamName, "*", { ...data, timestamp: Date.now().toString() });
         return result;
+    }
+
+    static generateEventFingerprint(data: Record<string, string>): string {
+        const eventType = data._type;
+        let fingerprintComponents: string[] = [];
+
+        switch (eventType) {
+            case 'event':
+                fingerprintComponents = [
+                    data.pid || '',
+                    data.sessionHash || '',
+                    data.name || '',
+                    data.metadata || '',
+                    data.flowHash || ''
+                ];
+                break;
+            case 'visit':
+                fingerprintComponents = [
+                    data.pid || '',
+                    data.sessionHash || '',
+                    data.page || '',
+                    data.referrer || '',
+                    data.userAgent || '',
+                    data.flowHash || ''
+                ];
+                break;
+            case 'keep_alive':
+                fingerprintComponents = [
+                    data.pid || '',
+                    data.sessionHash || '',
+                    data.instant || '',
+                    data.flowHash || ''
+                ];
+                break;
+            default:
+                fingerprintComponents = [
+                    data.pid || '',
+                    data.sessionHash || '',
+                    JSON.stringify(data)
+                ];
+        }
+
+        const fingerprintString = fingerprintComponents.join('|');
+        return this.simpleHash(fingerprintString);
+    }
+
+    private static simpleHash(str: string): string {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            const char = str.charCodeAt(i);
+            hash = ((hash << 5) - hash) + char;
+            hash = hash & hash;
+        }
+        return Math.abs(hash).toString(16);
+    }
+
+    static async isEventProcessed(
+        fingerprint: string,
+        config: EventDeduplicationConfig = DEFAULT_DEDUP_CONFIG
+    ): Promise<boolean> {
+        const key = `${config.keyPrefix}:${fingerprint}`;
+        const exists = await this.client.exists(key);
+        return exists === 1;
+    }
+
+    static async markEventProcessed(
+        fingerprint: string,
+        config: EventDeduplicationConfig = DEFAULT_DEDUP_CONFIG
+    ): Promise<void> {
+        const key = `${config.keyPrefix}:${fingerprint}`;
+        await this.client.setEx(key, config.windowSeconds, '1');
+    }
+
+    static async checkAndMarkEventProcessed(
+        data: Record<string, string>,
+        config: EventDeduplicationConfig = DEFAULT_DEDUP_CONFIG
+    ): Promise<boolean> {
+        const fingerprint = this.generateEventFingerprint(data);
+        const isProcessed = await this.isEventProcessed(fingerprint, config);
+        
+        if (!isProcessed) {
+            await this.markEventProcessed(fingerprint, config);
+        }
+        
+        return isProcessed;
     }
 
 }

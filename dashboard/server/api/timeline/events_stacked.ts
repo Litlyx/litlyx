@@ -6,9 +6,9 @@ export default defineEventHandler(async event => {
 
     const ctx = await getRequestContext(event, 'pid', 'domain', 'range', 'slice', 'permission:events');
 
-    const { pid, project_id, domain, from, to, slice } = ctx;
+    const { pid, project_id, domain, from, to, slice, timezone } = ctx;
 
-    const cacheKey = `timeline:events_stacked:${pid}:${slice}:${from}:${to}:${domain}`;
+    const cacheKey = `timeline:events_stacked:${pid}:${slice}:${from}:${to}:${domain}:${timezone}`;
     const cacheExp = 60;
 
     return await Redis.useCache(cacheKey, cacheExp, async () => {
@@ -17,6 +17,7 @@ export default defineEventHandler(async event => {
             projectId: project_id,
             model: EventModel,
             from, to, slice, domain,
+            timezone,
             customIdGroup: {
                 event: '$name'
             },
