@@ -23,6 +23,7 @@ export type RequestContext = {
     slice?: Slice,
     limit?: number,
     role?: TeamMemberRole,
+    timezone?: string,
 }
 
 export function getDomainFromString(domainString?: string): string | undefined | null {
@@ -52,6 +53,11 @@ function getLimit(event: H3Event<EventHandlerRequest>) {
         const limitNumber = parseInt(limit as string);
         if (!isNaN(limitNumber)) return limitNumber;
     }
+}
+
+function getTimezone(event: H3Event<EventHandlerRequest>, shared?: boolean): string | undefined {
+    const timezone = getHeader(event, shared ? 'x-shared-timezone' : 'x-timezone');
+    return timezone ?? undefined;
 }
 
 
@@ -104,11 +110,12 @@ async function getSharedRequestContext<Permissions extends Permission[]>(event: 
 
     const { from, to } = getRange(event, true);
     const slice = getHeader(event, 'x-shared-slice') as Slice | undefined;
+    const timezone = getTimezone(event, true);
 
     const result: RequestContext = {
         user_email: 'shared',
         user_id: 'shared',
-        from, to, slice, limit
+        from, to, slice, limit, timezone
     }
 
     const sharedData = await ProjectShareModel.findOne({ link: sharedLink });
@@ -178,6 +185,9 @@ export async function getRequestContext<Permissions extends Permission[]>(event:
         result.pid = pid;
         result.project_id = project_id;
         result.project = project;
+
+        const requestTimezone = getTimezone(event);
+        result.timezone = requestTimezone || project.timezone || 'UTC';
 
         if (project.owner.toString() == secure.user_id) {
             //TODO: Create admin list

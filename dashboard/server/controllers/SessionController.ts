@@ -8,7 +8,7 @@ class SessionController extends StandardController {
     constructor() { super('session', e => e.count); }
 
     async getTimeline(options: TimelineOptions): Promise<any[]> {
-        const { project_id, from, to, slice, domain } = options;
+        const { project_id, from, to, slice, domain, timezone } = options;
 
         const timelineData = await executeAdvancedTimelineAggregation({
             projectId: new Types.ObjectId(project_id),
@@ -25,6 +25,7 @@ class SessionController extends StandardController {
                 }
             ],
             forced: options.ignoreSliceSize,
+            timezone
         });
 
 
