@@ -41,11 +41,13 @@ export function useAuthFetch<
         'x-from': computed(() => snapshotStore.from?.toString() ?? ''),
         'x-to': computed(() => snapshotStore.to?.toString() ?? ''),
         'x-dev': computed(() => isDev ? 'true' : 'false'),
+        'x-timezone': computed(() => projectStore.activeProject?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone),
         'x-shared-link': computed(() => sharedLink.value ?? ''),
         'x-shared-from': computed(() => sharedFrom.value ?? ''),
         'x-shared-to': computed(() => sharedTo.value ?? ''),
         'x-shared-slice': computed(() => sharedSlice.value ?? ''),
         'x-shared-pass': computed(() => sharedPassword.value ?? ''),
+        'x-shared-timezone': computed(() => Intl.DateTimeFormat().resolvedOptions().timeZone),
     }
 
 
@@ -72,11 +74,13 @@ export async function useAuthFetchSync<T>(url: string, options?: any) {
         'x-from': snapshotStore.from?.toString() ?? '',
         'x-to': snapshotStore.to?.toString() ?? '',
         'x-dev': isDev ? 'true' : 'false',
+        'x-timezone': projectStore.activeProject?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
         'x-shared-link': sharedLink.value ?? '',
         'x-shared-from': sharedFrom.value ?? '',
         'x-shared-to': sharedTo.value ?? '',
         'x-shared-slice': sharedSlice.value ?? '',
-        'x-shared-pass': sharedPassword.value ?? ''
+        'x-shared-pass': sharedPassword.value ?? '',
+        'x-shared-timezone': Intl.DateTimeFormat().resolvedOptions().timeZone
     }
 
     return await $fetch<T>(url, options);

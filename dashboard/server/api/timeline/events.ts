@@ -7,16 +7,16 @@ export default defineEventHandler(async event => {
 
     const ctx = await getRequestContext(event, 'pid', 'domain', 'range', 'slice','permission:webAnalytics', 'flag:allowShare');
 
-    const { pid, project_id, domain, from, to, slice } = ctx;
+    const { pid, project_id, domain, from, to, slice, timezone } = ctx;
 
-    const cacheKey = `timeline:events:${pid}:${slice}:${from}:${to}:${domain}`;
+    const cacheKey = `timeline:events:${pid}:${slice}:${from}:${to}:${domain}:${timezone}`;
     const cacheExp = 60;
 
     return await Redis.useCache(cacheKey, cacheExp, async () => {
         const timelineData = await executeTimelineAggregation({
             projectId: project_id,
             model: EventModel,
-            from, to, slice, domain
+            from, to, slice, domain, timezone
         });
         return timelineData;
     });

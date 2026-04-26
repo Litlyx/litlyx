@@ -8,12 +8,13 @@ class VisitController extends StandardController {
     constructor() { super('visit', e => e.count); }
 
     async getTimeline(options: TimelineOptions): Promise<any[]> {
-        const { project_id, from, to, slice, domain } = options;
+        const { project_id, from, to, slice, domain, timezone } = options;
         const timelineData = await executeAdvancedTimelineAggregation({
             projectId: new Types.ObjectId(project_id),
             model: VisitModel,
             from, to, slice, domain,
-            forced: options.ignoreSliceSize
+            forced: options.ignoreSliceSize,
+            timezone
         });
         return timelineData;
     }
