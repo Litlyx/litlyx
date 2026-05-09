@@ -5,7 +5,7 @@ export default defineEventHandler(async event => {
 
     const ctx = await getRequestContext(event, 'pid');
 
-    const { user_id, project } = ctx;
+    const { user_id, project, project_id } = ctx;
 
     const body = await readBody(event);
     const { member_id, webAnalytics, events, ai, domains } = body;
@@ -15,7 +15,7 @@ export default defineEventHandler(async event => {
 
     if (!member_id) return setResponseStatus(event, 400, 'member_id is required');
 
-    const edited = await TeamMemberModel.updateOne({ _id: member_id }, {
+    const edited = await TeamMemberModel.updateOne({ _id: member_id, project_id }, {
         permission: {
             webAnalytics,
             events,
