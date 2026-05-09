@@ -69,7 +69,7 @@ export class AiService {
         try {
             if (options.chat_id) {
                 const chatUUID = new Types.ObjectId(options.chat_id);
-                chat = await AiNewChatModel.findOne({ _id: chatUUID });
+                chat = await AiNewChatModel.findOne({ _id: chatUUID, project_id: options.pid });
             }
         } catch (ex) {
 
