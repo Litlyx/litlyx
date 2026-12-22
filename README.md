@@ -110,7 +110,7 @@ To self host the Litlyx dashboard, first clone this repository. Litlyx Docker im
 Run the following commands in order:
 
 ```bash
-npm run docker-prepare #use your favourite package manager like pnpm, bun, etc...
+npm run prepare-docker #use your favourite package manager like pnpm, bun, etc...
 ```
 
 and than:
